@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Solarpunk Asteroids — Defend the Green Cosmos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@300;400;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --green:#4aaa30;--lime:#d4f5a0;--dark:#0d1f10;--mid:#1a3d18;
+  --dim:#5a8a40;--faint:#1e3a16;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:#0a1a0c;color:#d4f5a0;font-family:'Space Mono',monospace;overflow-x:hidden;cursor:crosshair;}
+
+/* ── NOISE OVERLAY ── */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity:0.035;background-size:180px;}
+
+/* ── FLOATING STARS BG ── */
+#starfield{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:center;padding:20px 48px;border-bottom:1px solid #1e3a16;}
+nav::before{content:'';position:absolute;inset:0;background:#0a1a0ccc;backdrop-filter:blur(12px);z-index:-1;}
+.nav-logo{font-family:'Unbounded',monospace;font-size:11px;font-weight:700;letter-spacing:4px;color:#4aaa30;text-transform:uppercase;}
+.nav-links{display:flex;gap:32px;list-style:none;}
+.nav-links a{font-size:10px;letter-spacing:2px;color:#5a8a40;text-decoration:none;text-transform:uppercase;transition:color 0.2s;}
+.nav-links a:hover{color:#d4f5a0;}
+.nav-cta{font-size:10px;letter-spacing:2px;color:#0d1f10;background:#4aaa30;border:none;padding:9px 22px;border-radius:1px;cursor:crosshair;text-transform:uppercase;text-decoration:none;transition:background 0.15s;}
+.nav-cta:hover{background:#5ec43c;}
+
+/* ── HERO ── */
+#hero{position:relative;min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 48px 80px;z-index:1;overflow:hidden;}
+.hero-eyebrow{font-size:10px;letter-spacing:5px;color:#4aaa30;text-transform:uppercase;margin-bottom:20px;opacity:0;animation:fadeUp 0.8s 0.2s forwards;}
+.hero-title{font-family:'Unbounded',monospace;font-size:clamp(52px,9vw,96px);font-weight:700;line-height:0.9;letter-spacing:-3px;color:#d4f5a0;margin-bottom:0;opacity:0;animation:fadeUp 0.8s 0.4s forwards;}
+.hero-title span{color:#4aaa30;}
+.hero-sub{max-width:420px;font-size:12px;line-height:2;color:#5a8a40;margin-top:28px;opacity:0;animation:fadeUp 0.8s 0.6s forwards;}
+.hero-actions{display:flex;gap:14px;margin-top:40px;opacity:0;animation:fadeUp 0.8s 0.8s forwards;}
+.btn-primary{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;color:#0d1f10;background:#4aaa30;border:none;padding:14px 36px;border-radius:1px;cursor:crosshair;text-transform:uppercase;text-decoration:none;transition:background 0.15s;}
+.btn-primary:hover{background:#5ec43c;}
+.btn-ghost{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;color:#4aaa30;background:transparent;border:1px solid #1e3a16;padding:14px 36px;border-radius:1px;cursor:crosshair;text-transform:uppercase;text-decoration:none;transition:border-color 0.15s,color 0.15s;}
+.btn-ghost:hover{border-color:#4aaa30;color:#d4f5a0;}
+.hero-scroll{position:absolute;right:48px;bottom:80px;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;animation:fadeUp 0.8s 1.2s forwards;}
+.hero-scroll span{font-size:8px;letter-spacing:3px;color:#2d5a22;text-transform:uppercase;writing-mode:vertical-rl;}
+.scroll-line{width:1px;height:60px;background:linear-gradient(to bottom,#4aaa30,transparent);}
+.hero-badge{position:absolute;top:140px;right:48px;border:1px solid #1e3a16;padding:16px 20px;text-align:right;opacity:0;animation:fadeUp 0.8s 1s forwards;}
+.badge-num{font-family:'Unbounded',monospace;font-size:36px;font-weight:700;color:#4aaa30;line-height:1;}
+.badge-label{font-size:9px;letter-spacing:2px;color:#3d6b28;text-transform:uppercase;margin-top:4px;}
+
+/* ── GAME SECTION ── */
+#play{position:relative;z-index:1;padding:120px 48px;}
+.section-label{font-size:9px;letter-spacing:4px;color:#2d5a22;text-transform:uppercase;margin-bottom:16px;border-left:2px solid #4aaa30;padding-left:12px;}
+.section-title{font-family:'Unbounded',monospace;font-size:clamp(24px,4vw,40px);font-weight:700;letter-spacing:-1px;color:#d4f5a0;margin-bottom:48px;}
+.game-frame{border:1px solid #1e3a16;border-radius:2px;overflow:hidden;position:relative;max-width:680px;}
+.game-frame::before{content:'LIVE';position:absolute;top:14px;right:14px;z-index:10;font-size:8px;letter-spacing:3px;color:#4aaa30;border:1px solid #1e3a16;padding:3px 8px;background:#0d1f10;}
+.game-bar{background:#0a1a0b;border-bottom:1px solid #1e3a16;padding:10px 16px;display:flex;align-items:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;}
+
+/* ── FEATURES ── */
+#features{position:relative;z-index:1;padding:80px 48px 120px;}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:#1e3a16;border:1px solid #1e3a16;margin-top:48px;}
+.feat{background:#0a1a0c;padding:36px 28px;transition:background 0.2s;}
+.feat:hover{background:#0d1f10;}
+.feat-icon{font-size:20px;margin-bottom:20px;}
+.feat-title{font-family:'Unbounded',monospace;font-size:13px;font-weight:700;color:#d4f5a0;letter-spacing:-0.5px;margin-bottom:10px;}
+.feat-desc{font-size:11px;line-height:1.9;color:#3d6b28;}
+
+/* ── CONTROLS ── */
+#controls{position:relative;z-index:1;padding:0 48px 120px;}
+.controls-wrap{display:flex;gap:1px;background:#1e3a16;border:1px solid #1e3a16;max-width:600px;}
+.ctrl{background:#0a1a0c;padding:28px 24px;flex:1;}
+.ctrl-key{font-family:'Unbounded',monospace;font-size:18px;font-weight:700;color:#4aaa30;margin-bottom:8px;}
+.ctrl-desc{font-size:10px;letter-spacing:1px;color:#3d6b28;text-transform:uppercase;}
+
+/* ── POWERUPS ── */
+#powerups{position:relative;z-index:1;padding:0 48px 120px;}
+.pu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:#1e3a16;border:1px solid #1e3a16;max-width:600px;margin-top:48px;}
+.pu-card{background:#0a1a0c;padding:28px 24px;display:flex;gap:16px;align-items:flex-start;}
+.pu-icon{font-size:22px;line-height:1;flex-shrink:0;margin-top:2px;}
+.pu-name{font-family:'Unbounded',monospace;font-size:11px;font-weight:700;color:#d4f5a0;letter-spacing:-0.3px;margin-bottom:6px;}
+.pu-desc{font-size:10px;line-height:1.8;color:#3d6b28;}
+
+/* ── RANKS ── */
+#ranks{position:relative;z-index:1;padding:0 48px 120px;}
+.rank-list{margin-top:48px;max-width:400px;}
+.rank-row{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid #1e3a1655;}
+.rank-row:first-child{border-top:1px solid #1e3a1655;}
+.rank-name{font-family:'Unbounded',monospace;font-size:13px;font-weight:700;color:#d4f5a0;}
+.rank-score{font-size:10px;letter-spacing:2px;color:#4aaa30;}
+
+/* ── FOOTER ── */
+footer{position:relative;z-index:1;border-top:1px solid #1e3a16;padding:48px;display:flex;justify-content:space-between;align-items:center;}
+.footer-logo{font-family:'Unbounded',monospace;font-size:10px;font-weight:700;letter-spacing:4px;color:#2d5a22;}
+.footer-note{font-size:9px;letter-spacing:2px;color:#1e3a16;text-transform:uppercase;}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+@keyframes drift{from{transform:translateY(0);}to{transform:translateY(-2000px);}}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity 0.7s,transform 0.7s;}
+.reveal.visible{opacity:1;transform:none;}
+
+/* ── GAME CANVAS ── */
+#gc2{display:block;width:100%;height:480px;background:#0d1f10;}
+#gui2{position:absolute;top:0;left:0;width:100%;pointer-events:none;}
+.hud2{display:flex;justify-content:space-between;padding:16px 20px;}
+.hb2{display:flex;flex-direction:column;gap:2px;}
+.hl2{font-size:9px;letter-spacing:3px;color:#5a8a40;text-transform:uppercase;}
+.hv2{font-family:'Unbounded',monospace;font-size:24px;font-weight:700;color:#d4f5a0;line-height:1;}
+#banner2{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);font-size:10px;letter-spacing:4px;color:#7acc50;text-transform:uppercase;opacity:0;transition:opacity 0.3s;white-space:nowrap;}
+#combo2{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-family:'Unbounded',monospace;font-size:12px;color:#d4f5a0;letter-spacing:2px;opacity:0;transition:opacity 0.2s;}
+#lives2{position:absolute;top:50%;right:20px;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;}
+.ldot{width:7px;height:7px;border-radius:50%;background:#4aaa30;transition:background 0.2s;}
+.ldot.gone{background:#1a3a12;}
+#pubar2{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;}
+.pip2{width:30px;height:30px;border-radius:1px;border:1px solid #1e3a16;display:flex;align-items:center;justify-content:center;font-size:13px;background:#0a1a0b;transition:border-color 0.2s,background 0.2s;position:relative;}
+.pip2.on{border-color:#4aaa30;background:#112211;}
+.ptimer{position:absolute;bottom:2px;left:0;right:0;height:2px;background:#4aaa30;transform-origin:left;transition:transform 0.1s linear;}
+#ov2{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0d1f10ee;}
+.go-score2{font-family:'Unbounded',monospace;font-size:48px;font-weight:700;color:#d4f5a0;letter-spacing:-3px;line-height:1;margin-bottom:4px;}
+.go-rank2{font-size:9px;letter-spacing:4px;color:#4aaa30;text-transform:uppercase;margin-bottom:22px;}
+.go-stats2{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#1e3a16;border:1px solid #1e3a16;margin-bottom:24px;width:220px;}
+.go-stat2{background:#0d1f10;padding:12px 16px;}
+.gsl2{font-size:8px;letter-spacing:2px;color:#3d6b28;text-transform:uppercase;margin-bottom:3px;}
+.gsv2{font-family:'Unbounded',monospace;font-size:16px;font-weight:700;color:#d4f5a0;}
+.gbtn2{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;color:#0d1f10;background:#4aaa30;border:none;padding:11px 30px;border-radius:1px;cursor:crosshair;text-transform:uppercase;}
+.gbtn2:hover{background:#5ec43c;}
+.start-title2{font-family:'Unbounded',monospace;font-size:9px;font-weight:300;letter-spacing:5px;color:#3d6b28;text-transform:uppercase;margin-bottom:6px;}
+.start-big2{font-family:'Unbounded',monospace;font-size:34px;font-weight:700;color:#d4f5a0;letter-spacing:-2px;margin-bottom:24px;}
+.start-hints2{display:flex;gap:8px;margin-bottom:28px;}
+.sh2{font-size:9px;letter-spacing:2px;color:#3d6b28;border:1px solid #1e3a16;padding:5px 9px;}
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Solarpunk</div>
+  <ul class="nav-links">
+    <li><a href="#play">Play</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#ranks">Ranks</a></li>
+  </ul>
+  <a href="#play" class="nav-cta">Play Now</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-eyebrow">A solarpunk space shooter</div>
+  <h1 class="hero-title">Asteroid<br><span>Field</span></h1>
+  <p class="hero-sub">Defend the green cosmos from endless asteroid swarms. Collect power-ups. Build combos. Survive.</p>
+  <div class="hero-actions">
+    <a href="#play" class="btn-primary">Play in Browser</a>
+    <a href="#features" class="btn-ghost">Learn More</a>
+  </div>
+  <div class="hero-badge">
+    <div class="badge-num">∞</div>
+    <div class="badge-label">Endless waves</div>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- PLAY -->
+<section id="play">
+  <div class="section-label">Live Game</div>
+  <div class="section-title reveal">Play right here</div>
+  <div class="game-frame reveal">
+    <div class="game-bar">
+      <div class="dot" style="background:#ff5f56"></div>
+      <div class="dot" style="background:#ffbd2e"></div>
+      <div class="dot" style="background:#27c93f"></div>
+    </div>
+    <div style="position:relative;">
+      <canvas id="gc2" width="680" height="480"></canvas>
+      <div id="gui2">
+        <div class="hud2">
+          <div class="hb2"><span class="hl2">Score</span><span class="hv2" id="sD2">0</span></div>
+          <div class="hb2" style="align-items:center"><span class="hl2">Level</span><span class="hv2" id="lD2">1</span></div>
+          <div class="hb2" style="align-items:flex-end"><span class="hl2">Hi</span><span class="hv2" id="hiD2">—</span></div>
+        </div>
+        <div id="banner2"></div>
+        <div id="combo2"></div>
+        <div id="lives2">
+          <div class="ldot" id="ld20"></div>
+          <div class="ldot" id="ld21"></div>
+          <div class="ldot" id="ld22"></div>
+        </div>
+        <div id="pubar2">
+          <div class="pip2" id="pp20">🛡<div class="ptimer" id="pt20" style="transform:scaleX(0)"></div></div>
+          <div class="pip2" id="pp21">☀<div class="ptimer" id="pt21" style="transform:scaleX(0)"></div></div>
+          <div class="pip2" id="pp22">🌿<div class="ptimer" id="pt22" style="transform:scaleX(0)"></div></div>
+          <div class="pip2" id="pp23">🍃<div class="ptimer" id="pt23" style="transform:scaleX(0)"></div></div>
+        </div>
+      </div>
+      <div id="ov2">
+        <div class="start-title2">Solarpunk</div>
+        <div class="start-big2">Asteroid Field</div>
+        <div class="start-hints2">
+          <div class="sh2">← → move</div>
+          <div class="sh2">space shoot</div>
+          <div class="sh2">grab orbs</div>
+        </div>
+        <button class="gbtn2" id="mainBtn2">Launch Mission</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-label">What's Inside</div>
+  <div class="section-title reveal">Built for the<br>green cosmos</div>
+  <div class="features-grid reveal">
+    <div class="feat">
+      <div class="feat-icon">🌱</div>
+      <div class="feat-title">Endless waves</div>
+      <div class="feat-desc">Asteroid swarms that grow larger and faster every level. No final boss — just you vs the void.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">⚡</div>
+      <div class="feat-title">Combo system</div>
+      <div class="feat-desc">Chain asteroid kills within a short window to multiply your score. Higher combos, higher points.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">✦</div>
+      <div class="feat-title">4 power-ups</div>
+      <div class="feat-desc">Shield, Solar Burst, Vine Shot, and Time Slow drop randomly from destroyed rocks.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">↑</div>
+      <div class="feat-title">Scaling difficulty</div>
+      <div class="feat-desc">Every 1000 frames the level ticks up — more rocks, faster speeds, tougher multi-HP asteroids.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">◉</div>
+      <div class="feat-title">HP asteroids</div>
+      <div class="feat-desc">Higher levels spawn armored asteroids with visible health arcs. Takes multiple hits to crack.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">◈</div>
+      <div class="feat-title">High score</div>
+      <div class="feat-desc">Your personal best persists per session. Climb through five ranks from Cadet to Overgrowth.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTROLS -->
+<section id="controls">
+  <div class="section-label">Controls</div>
+  <div class="section-title reveal">Simple to pick up</div>
+  <div class="controls-wrap reveal">
+    <div class="ctrl"><div class="ctrl-key">← →</div><div class="ctrl-desc">Move ship</div></div>
+    <div class="ctrl"><div class="ctrl-key">Space</div><div class="ctrl-desc">Shoot</div></div>
+    <div class="ctrl"><div class="ctrl-key">Orbs</div><div class="ctrl-desc">Power-ups</div></div>
+    <div class="ctrl"><div class="ctrl-key">Touch</div><div class="ctrl-desc">Drag + tap</div></div>
+  </div>
+</section>
+
+<!-- POWERUPS -->
+<section id="powerups">
+  <div class="section-label">Power-ups</div>
+  <div class="section-title reveal">Four tools,<br>one mission</div>
+  <div class="pu-grid reveal">
+    <div class="pu-card">
+      <div class="pu-icon">🛡</div>
+      <div><div class="pu-name">Shield</div><div class="pu-desc">Absorbs one asteroid hit, then shatters. Buy yourself time.</div></div>
+    </div>
+    <div class="pu-card">
+      <div class="pu-icon">☀</div>
+      <div><div class="pu-name">Solar Burst</div><div class="pu-desc">Five-way spread shot. Clears clusters fast.</div></div>
+    </div>
+    <div class="pu-card">
+      <div class="pu-icon">🌿</div>
+      <div><div class="pu-name">Vine Shot</div><div class="pu-desc">Three organic projectiles fanning across the field.</div></div>
+    </div>
+    <div class="pu-card">
+      <div class="pu-icon">🍃</div>
+      <div><div class="pu-name">Time Slow</div><div class="pu-desc">Slows all asteroids to 42% speed. Breathe.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- RANKS -->
+<section id="ranks">
+  <div class="section-label">Score Ranks</div>
+  <div class="section-title reveal">How far can<br>you grow?</div>
+  <div class="rank-list reveal">
+    <div class="rank-row"><span class="rank-name">Overgrowth</span><span class="rank-score">3,000+</span></div>
+    <div class="rank-row"><span class="rank-name">Biokeeper</span><span class="rank-score">1,500+</span></div>
+    <div class="rank-row"><span class="rank-name">Seedling</span><span class="rank-score">700+</span></div>
+    <div class="rank-row"><span class="rank-name">Sprout</span><span class="rank-score">200+</span></div>
+    <div class="rank-row"><span class="rank-name">Cadet</span><span class="rank-score">0+</span></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Solarpunk Asteroids</div>
+  <div class="footer-note">Built for the green cosmos</div>
+</footer>
+
+<script>
+/* ── STARFIELD ── */
+(function(){
+  const c=document.getElementById('starfield');
+  const ctx=c.getContext('2d');
+  let W,H,stars=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
+  function init(){resize();stars=[];
+    for(let i=0;i<160;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+0.3,ph:Math.random()*Math.PI*2,sp:Math.random()*0.008+0.002,vy:Math.random()*0.08+0.02});
+  }
+  function draw(t){
+    ctx.clearRect(0,0,W,H);
+    stars.forEach(s=>{
+      s.y+=s.vy;if(s.y>H){s.y=0;s.x=Math.random()*W;}
+      const b=0.2+0.6*Math.abs(Math.sin(t*s.sp+s.ph));
+      ctx.fillStyle=`rgba(212,245,160,${b*0.5})`;
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',init);
+  init();requestAnimationFrame(draw);
+})();
+
+/* ── SCROLL REVEAL ── */
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+/* ── GAME ENGINE ── */
+(function(){
+const canvas=document.getElementById('gc2');
+const ctx=canvas.getContext('2d');
+const W=680,H=480,PUD=300;
+const RANKS=[[3000,'Overgrowth'],[1500,'Biokeeper'],[700,'Seedling'],[200,'Sprout'],[0,'Cadet']];
+const AST_COLS=['#1e4a20','#2a6428','#173614','#235226'];
+
+let state='idle',score=0,hi=0,lives=3,level=1,wave=0;
+let kills=0,waves=0,combo=0,cTimer=0;
+let ship,bullets=[],asteroids=[],particles=[],powerups=[],stars=[];
+let keys={},cd=0,dTimer=0;
+let pu={shield:0,burst:0,vine:0,slow:0};
+let bTO=null,frame=0;
+
+function rnd(a,b){return a+Math.random()*(b-a);}
+function rndInt(a,b){return Math.floor(rnd(a,b+1));}
+function initStars(){stars=[];for(let i=0;i<80;i++)stars.push({x:rnd(0,W),y:rnd(0,H),r:rnd(0.3,1.2),ph:Math.random()*Math.PI*2,sp:rnd(0.003,0.01)});}
+function initShip(){ship={x:W/2,y:H-65,vx:0,spd:5,inv:0};}
+function initGame(){
+  score=0;lives=3;level=1;wave=0;dTimer=0;kills=0;waves=0;combo=0;cTimer=0;
+  bullets=[];asteroids=[];particles=[];powerups=[];pu={shield:0,burst:0,vine:0,slow:0};
+  initShip();spawnWave();updateHUD();
+}
+
+function spawnWave(){
+  wave++;const n=4+Math.floor(level*1.9);
+  for(let i=0;i<n;i++){
+    const r=Math.max(9,rnd(13,26)-level*0.35);const hp=1+Math.floor(level/3);
+    asteroids.push({x:rnd(r+10,W-r-10),y:-r-rnd(20,160),vx:(Math.random()-0.5)*(1.1+level*0.2),vy:rnd(0.8,1.5)+level*0.13,r,hp,maxHp:hp,rot:Math.random()*Math.PI*2,rotV:(Math.random()-0.5)*0.05,pts:Array.from({length:8},()=>rnd(0.72,1.0)),col:AST_COLS[rndInt(0,3)]});
+  }
+  waves++;banner('Wave '+wave);
+}
+
+function banner(txt){
+  const b=document.getElementById('banner2');b.textContent=txt;b.style.opacity=1;
+  if(bTO)clearTimeout(bTO);bTO=setTimeout(()=>b.style.opacity=0,1400);
+}
+
+function getRank(s){for(const[th,r]of RANKS)if(s>=th)return r;return 'Cadet';}
+
+function updateHUD(){
+  document.getElementById('sD2').textContent=score.toLocaleString();
+  document.getElementById('lD2').textContent=level;
+  document.getElementById('hiD2').textContent=hi>0?hi.toLocaleString():'—';
+  for(let i=0;i<3;i++){const d=document.getElementById('ld2'+i);d.className='ldot'+(i>=lives?' gone':'');}
+  ['shield','burst','vine','slow'].forEach((k,i)=>{
+    const p=document.getElementById('pp2'+i),t=document.getElementById('pt2'+i);
+    p.className='pip2'+(pu[k]>0?' on':'');
+    t.style.transform='scaleX('+(pu[k]>0?(pu[k]/PUD).toFixed(3):0)+')';
+  });
+}
+
+function showCombo(n){
+  if(n<2)return;const el=document.getElementById('combo2');
+  el.textContent='x'+n+' combo';el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,700);
+}
+
+function spawnParts(x,y,col,n,leaf=false){
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,spd=rnd(1,3.5);particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-(leaf?0.8:0),life:rnd(25,50),maxLife:50,col,r:rnd(1.5,3.5),leaf});}
+}
+
+function trySpawnPU(x,y){
+  if(Math.random()>0.24)return;
+  const types=['shield','burst','vine','slow'];
+  powerups.push({x,y,vy:0.85,type:types[rndInt(0,3)],life:340,r:11,age:0});
+}
+
+function shoot(){
+  if(cd>0)return;
+  if(pu.burst>0){for(let a=-0.35;a<=0.35;a+=0.175)bullets.push({x:ship.x,y:ship.y-18,vx:Math.sin(a)*8,vy:-Math.cos(a)*8,life:52,vine:false,r:2.5});cd=9;}
+  else if(pu.vine>0){bullets.push({x:ship.x,y:ship.y-18,vx:0,vy:-7,life:58,vine:true,r:5});bullets.push({x:ship.x-9,y:ship.y-10,vx:-1.8,vy:-6,life:52,vine:true,r:4});bullets.push({x:ship.x+9,y:ship.y-10,vx:1.8,vy:-6,life:52,vine:true,r:4});cd=13;}
+  else{bullets.push({x:ship.x,y:ship.y-20,vx:0,vy:-10,life:52,vine:false,r:2.5});cd=7;}
+}
+
+function update(){
+  dTimer++;if(dTimer%1000===0){level++;banner('Level '+level);updateHUD();}
+  if(cTimer>0){cTimer--;if(cTimer===0)combo=0;}
+  const slow=pu.slow>0?0.42:1;
+  if(keys['ArrowLeft']||keys['a'])ship.vx=Math.max(ship.vx-1.3,-ship.spd);
+  else if(keys['ArrowRight']||keys['d'])ship.vx=Math.min(ship.vx+1.3,ship.spd);
+  else ship.vx*=0.78;
+  ship.x=Math.max(18,Math.min(W-18,ship.x+ship.vx));
+  if(ship.inv>0)ship.inv--;if(cd>0)cd--;
+  if(keys[' ']||keys['ArrowUp']||keys['w'])shoot();
+  for(const k in pu)if(pu[k]>0)pu[k]--;updateHUD();
+  bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy*slow;b.life--;});
+  bullets=bullets.filter(b=>b.life>0&&b.y>-20&&b.x>-20&&b.x<W+20);
+  asteroids.forEach(a=>{a.x+=a.vx*slow;a.y+=a.vy*slow;a.rot+=a.rotV;if(a.x<a.r||a.x>W-a.r)a.vx*=-1;});
+  powerups.forEach(p=>{p.y+=p.vy*slow;p.life--;p.age++;});
+  powerups=powerups.filter(p=>p.life>0&&p.y<H+40);
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(!p.leaf)p.vy+=0.1;p.vx*=0.97;p.life--;});
+  particles=particles.filter(p=>p.life>0);
+  bullets.forEach(b=>{if(b.life<=0)return;asteroids.forEach(a=>{if(a.r<0)return;const dx=b.x-a.x,dy=b.y-a.y;if(dx*dx+dy*dy<(b.r+a.r)*(b.r+a.r)){b.life=0;a.hp--;spawnParts(b.x,b.y,a.col,4);if(a.hp<=0){combo++;cTimer=90;const pts=Math.floor((10+level*6)*Math.max(1,combo*0.5));score+=pts;kills++;if(score>hi)hi=score;spawnParts(a.x,a.y,'#d4f5a0',10);spawnParts(a.x,a.y,'#4aaa30',6,true);trySpawnPU(a.x,a.y);showCombo(combo);a.r=-99;updateHUD();}}});});
+  asteroids=asteroids.filter(a=>a.r>0&&a.y<H+80);
+  powerups.forEach(p=>{const dx=ship.x-p.x,dy=ship.y-p.y;if(dx*dx+dy*dy<400){pu[p.type]=PUD;p.life=0;spawnParts(p.x,p.y,'#d4f5a0',8);updateHUD();}});
+  powerups=powerups.filter(p=>p.life>0);
+  if(ship.inv===0){for(let i=0;i<asteroids.length;i++){const a=asteroids[i];const dx=ship.x-a.x,dy=ship.y-a.y;if(dx*dx+dy*dy<(a.r+13)*(a.r+13)){if(pu.shield>0){pu.shield=0;ship.inv=80;spawnParts(ship.x,ship.y,'#88ccff',12);updateHUD();break;}lives--;ship.inv=110;asteroids.splice(i,1);spawnParts(ship.x,ship.y,'#ff6644',14);combo=0;cTimer=0;updateHUD();if(lives<=0){endGame();return;}break;}}}
+  if(asteroids.length===0)spawnWave();
+}
+
+function endGame(){
+  state='over';if(score>hi)hi=score;const rank=getRank(score);
+  document.getElementById('ov2').innerHTML=`
+    <div style="font-size:9px;letter-spacing:5px;color:#3d6b28;text-transform:uppercase;margin-bottom:6px;">Mission ended</div>
+    <div class="go-score2">${score.toLocaleString()}</div>
+    <div class="go-rank2">${rank}</div>
+    <div class="go-stats2">
+      <div class="go-stat2"><div class="gsl2">Best</div><div class="gsv2">${hi.toLocaleString()}</div></div>
+      <div class="go-stat2"><div class="gsl2">Level</div><div class="gsv2">${level}</div></div>
+      <div class="go-stat2"><div class="gsl2">Waves</div><div class="gsv2">${waves-1}</div></div>
+      <div class="go-stat2"><div class="gsl2">Rocks</div><div class="gsv2">${kills}</div></div>
+    </div>
+    <button class="gbtn2" id="mainBtn2">Again</button>`;
+  document.getElementById('ov2').style.display='flex';
+  document.getElementById('mainBtn2').onclick=()=>{document.getElementById('ov2').style.display='none';state='playing';initGame();};
+}
+
+function drawShip(x,y,inv){
+  if(inv>0&&Math.floor(inv/5)%2===0)return;
+  ctx.save();ctx.translate(x,y);
+  if(pu.shield>0){ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.strokeStyle='#88ccff44';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#88ccff99';ctx.lineWidth=1;ctx.stroke();}
+  ctx.fillStyle='#1a3d18';ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(-14,12);ctx.lineTo(0,7);ctx.lineTo(14,12);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2d6b24';ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(-11,10);ctx.lineTo(0,5);ctx.lineTo(11,10);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#d4f5a0';ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(-5,3);ctx.lineTo(0,1);ctx.lineTo(5,3);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffd54f';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#2d6b24';ctx.fillRect(-17,6,7,5);ctx.fillRect(10,6,7,5);
+  ctx.fillStyle='#4aaa30';ctx.fillRect(-16,7,5,3);ctx.fillRect(11,7,5,3);
+  if(ship.vx<-0.5){ctx.fillStyle='#ffd54f55';ctx.beginPath();ctx.moveTo(-14,12);ctx.lineTo(-22,16);ctx.lineTo(-12,16);ctx.closePath();ctx.fill();}
+  if(ship.vx>0.5){ctx.fillStyle='#ffd54f55';ctx.beginPath();ctx.moveTo(14,12);ctx.lineTo(22,16);ctx.lineTo(12,16);ctx.closePath();ctx.fill();}
+  ctx.restore();
+}
+
+function drawAsteroid(a){
+  ctx.save();ctx.translate(a.x,a.y);ctx.rotate(a.rot);
+  ctx.fillStyle=a.col;ctx.beginPath();
+  a.pts.forEach((rr,i)=>{const angle=(i/a.pts.length)*Math.PI*2;const r=a.r*rr;i===0?ctx.moveTo(Math.cos(angle)*r,Math.sin(angle)*r):ctx.lineTo(Math.cos(angle)*r,Math.sin(angle)*r);});
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2a6428';ctx.beginPath();
+  a.pts.forEach((rr,i)=>{const angle=(i/a.pts.length)*Math.PI*2;const r=a.r*rr*0.82;i===0?ctx.moveTo(Math.cos(angle)*r,Math.sin(angle)*r):ctx.lineTo(Math.cos(angle)*r,Math.sin(angle)*r);});
+  ctx.closePath();ctx.fill();ctx.strokeStyle='#3a8030';ctx.lineWidth=0.8;ctx.stroke();
+  if(a.maxHp>1){const frac=a.hp/a.maxHp;ctx.strokeStyle=frac>0.5?'#4aaa30':'#ff6644';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,a.r+3,-Math.PI/2,-Math.PI/2+Math.PI*2*frac);ctx.stroke();ctx.fillStyle='#d4f5a0';ctx.font='bold '+Math.max(9,a.r*0.45)+'px Space Mono,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(a.hp,0,0);}
+  ctx.restore();
+}
+
+function drawBullet(b){
+  ctx.save();ctx.translate(b.x,b.y);
+  if(b.vine){ctx.fillStyle='#4aaa30';ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#7acc50';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-b.r,b.r*0.5);ctx.quadraticCurveTo(b.r*0.3,0,0,-b.r);ctx.stroke();}
+  else{ctx.fillStyle='#d4f5a0';ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4aaa3066';ctx.beginPath();ctx.arc(0,3,b.r*0.6,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+}
+
+function drawPU(p){
+  const ICONS={shield:'🛡',burst:'☀',vine:'🌿',slow:'🍃'};
+  const COLS={shield:'#88ccff',burst:'#ffd54f',vine:'#7acc50',slow:'#cc88ff'};
+  ctx.save();ctx.translate(p.x,p.y);const pulse=0.88+0.12*Math.sin(p.age*0.08);
+  ctx.strokeStyle=COLS[p.type];ctx.lineWidth=1;ctx.globalAlpha=0.8;ctx.beginPath();ctx.arc(0,0,p.r*pulse,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=0.15;ctx.fillStyle=COLS[p.type];ctx.beginPath();ctx.arc(0,0,p.r*pulse,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;ctx.font='13px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ICONS[p.type],0,1);ctx.restore();
+}
+
+function drawParticle(p){
+  ctx.save();ctx.globalAlpha=Math.max(0,p.life/p.maxLife);ctx.fillStyle=p.col;
+  if(p.leaf){ctx.beginPath();ctx.ellipse(p.x,p.y,p.r,p.r*0.45,p.life*0.08,0,Math.PI*2);ctx.fill();}
+  else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;ctx.restore();
+}
+
+let lastT=0;
+function loop(t){
+  lastT=t;frame++;
+  ctx.fillStyle='#0d1f10';ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>{const b=0.25+0.55*Math.abs(Math.sin(frame*s.sp+s.ph));ctx.fillStyle=`rgba(212,245,160,${(b*0.6).toFixed(2)})`;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();});
+  if(state==='playing'){update();asteroids.forEach(drawAsteroid);powerups.forEach(drawPU);bullets.forEach(drawBullet);particles.forEach(drawParticle);drawShip(ship.x,ship.y,ship.inv);}
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener('keydown',e=>{keys[e.key]=true;if([' ','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+let tX=null;
+canvas.addEventListener('touchstart',e=>{tX=e.touches[0].clientX;e.preventDefault();},{passive:false});
+canvas.addEventListener('touchmove',e=>{if(state==='playing'){const dx=e.touches[0].clientX-tX;ship.x=Math.max(18,Math.min(W-18,ship.x+dx*0.1));}e.preventDefault();},{passive:false});
+canvas.addEventListener('touchend',e=>{if(state==='playing')shoot();e.preventDefault();},{passive:false});
+
+document.getElementById('mainBtn2').onclick=()=>{document.getElementById('ov2').style.display='none';initStars();initGame();state='playing';};
+initStars();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
